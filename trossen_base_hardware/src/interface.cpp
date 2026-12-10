@@ -45,6 +45,10 @@ using namespace std::chrono_literals;
 TrossenBaseHardwareInterface::~TrossenBaseHardwareInterface()
 {
   stop_lidar_node();
+
+  // The logger backend is static and outlives this plugin, so restore the default before the
+  // plugin library is unloaded
+  trossen_base::TrossenBase::set_logger_backend(trossen_base::Logger::default_backend);
 }
 
 CallbackReturn
@@ -53,6 +57,31 @@ TrossenBaseHardwareInterface::on_init(const HardwareInfo & info)
   if (hardware_interface::SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
+
+  // Route the driver's logs into ROS.
+  const rclcpp::Logger driver_logger =
+    get_logger().get_child(trossen_base::TrossenBase::get_logger_name());
+  trossen_base::TrossenBase::set_logger_backend(
+    [driver_logger](
+      trossen_base::LogLevel level, const std::string &, const std::string & message)
+    {
+      switch (level) {
+        case trossen_base::LogLevel::trace:
+        case trossen_base::LogLevel::debug:
+          RCLCPP_DEBUG(driver_logger, "%s", message.c_str());
+          break;
+        case trossen_base::LogLevel::info:
+          RCLCPP_INFO(driver_logger, "%s", message.c_str());
+          break;
+        case trossen_base::LogLevel::warn:
+          RCLCPP_WARN(driver_logger, "%s", message.c_str());
+          break;
+        case trossen_base::LogLevel::error:
+        case trossen_base::LogLevel::critical:
+          RCLCPP_ERROR(driver_logger, "%s", message.c_str());
+          break;
+      }
+    });
 
   try {
     wheel_radius_ = std::stod(info_.hardware_parameters.at("wheel_radius"));
@@ -416,31 +445,27 @@ return_type TrossenBaseHardwareInterface::write(const rclcpp::Time&, const rclcp
   for (size_t i = 0; i < NUM_BASE_COMMANDS_; ++i) {
     base_velocity[i] = get_command_or_zero(base.name + "/" + base.command_interfaces[i].name);
   }
-  if (!base_driver_->set_velocities(base_velocity)) {
-    RCLCPP_WARN(get_logger(), "Failed to send velocity command.");
-  }
+  base_driver_->set_velocities(base_velocity);
 
   // Lift velocity (m/s), positive = up
   const double lift_velocity =
     get_command_or_zero(info_.joints[INDEX_LIFT_].name + "/" + HW_IF_VELOCITY);
-  if (!base_driver_->set_lift_velocity(lift_velocity)) {
-    RCLCPP_WARN(get_logger(), "Failed to send lift velocity command.");
-  }
+  base_driver_->set_lift_velocity(lift_velocity);
   return return_type::OK;
 }
 
 CallbackReturn TrossenBaseHardwareInterface::on_deactivate(const rclcpp_lifecycle::State&)
 {
+  // No driver in mock mode
   if (base_driver_) {
-    if (!base_driver_->set_velocities({0.0, 0.0, 0.0})) {
-      RCLCPP_WARN(get_logger(), "Failed to send zero-velocity command on deactivate");
+    try {
+      base_driver_->set_velocities({0.0, 0.0, 0.0});
+      base_driver_->set_lift_velocity(0.0);
     }
-    if (!base_driver_->set_lift_velocity(0.0)) {
-      RCLCPP_WARN(get_logger(), "Failed to send zero lift velocity command on deactivate");
+    catch (const trossen_base::RuntimeError & e) {
+      RCLCPP_WARN(get_logger(), "Failed to stop TrossenBaseDriver: %s", e.what());
     }
   }
-
-  RCLCPP_INFO(get_logger(), "TrossenBaseDriver stopped.");
 
   return CallbackReturn::SUCCESS;
 }
@@ -454,6 +479,14 @@ CallbackReturn TrossenBaseHardwareInterface::on_cleanup(const rclcpp_lifecycle::
     base_driver_->cleanup();
     base_driver_.reset();
   }
+
+  return CallbackReturn::SUCCESS;
+}
+
+CallbackReturn TrossenBaseHardwareInterface::on_error(const rclcpp_lifecycle::State&)
+{
+  // Release driver
+  base_driver_.reset();
 
   return CallbackReturn::SUCCESS;
 }
