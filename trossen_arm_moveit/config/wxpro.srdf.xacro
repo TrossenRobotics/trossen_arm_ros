@@ -6,7 +6,7 @@
 <robot name="wxpro" xmlns:xacro="http://ros.org/wiki/xacro">
 
     <!-- Accepted so matches wxai but the Pro's geometry does not depend on it -->
-    <xacro:arg name="variant" default="base"/>        <!-- 'base', 'follower' -->
+    <xacro:arg name="variant" default="follower"/>    <!-- 'follower', 'follower_compliant' -->
 
     <!--GROUPS: Representation of a set of joints and links. This can be useful for specifying DOF to plan for, defining arms, end effectors, etc-->
     <!--LINKS: When a link is specified, the parent joint of that link (if it exists) is automatically included-->

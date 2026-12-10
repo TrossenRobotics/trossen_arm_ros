@@ -62,7 +62,7 @@ class ArmLaunchConfig:
     robot_name: str
     """Name of the robot, such as `trossen_arm_1`"""
 
-    arm_variant: Literal['base', 'leader', 'follower']
+    arm_variant: Literal['base', 'leader', 'follower', 'follower_compliant']
     """End effector variant of the Trossen Arm, such as `base`, `leader`, or `follower`"""
 
     arm_side: Literal['none', 'left', 'right']

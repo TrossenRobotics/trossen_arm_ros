@@ -44,6 +44,7 @@ from launch.substitutions import (
     FindExecutable,
     LaunchConfiguration,
     PathJoinSubstitution,
+    PythonExpression,
 )
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import (
@@ -136,9 +137,15 @@ def generate_launch_description() -> LaunchDescription:
     declared_arguments.append(
         DeclareLaunchArgument(
             'arm_variant',
-            default_value='base',
-            choices=('base', 'leader', 'follower'),
-            description='End effector variant of the Trossen Arm.',
+            # The wxpro has no base end effector, so default it to follower
+            default_value=PythonExpression([
+                "'follower' if '", LaunchConfiguration('robot_model'), "' == 'wxpro' else 'base'",
+            ]),
+            choices=('base', 'leader', 'follower', 'follower_compliant'),
+            description=(
+                "End effector variant of the Trossen Arm: 'base', 'leader' or 'follower' for "
+                "wxai; 'follower' or 'follower_compliant' for wxpro."
+            ),
         )
     )
     declared_arguments.append(
