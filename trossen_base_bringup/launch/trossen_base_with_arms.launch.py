@@ -179,7 +179,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument(
             'arm_variant',
             default_value='follower',
-            choices=('follower'),
+            choices=('follower', 'follower_compliant'),
             description='End effector variant of both arms.',
         )
     )

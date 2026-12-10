@@ -38,7 +38,8 @@ using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface
 namespace
 {
 
-/// @brief Look up the standard end effector for a model and variant ('base', 'leader', 'follower')
+/// @brief Look up the standard end effector for a model and variant ('base', 'leader', 'follower',
+///        'follower_compliant')
 /// @return The end effector, or std::nullopt if the combination is not supported
 std::optional<trossen_arm::EndEffector> get_standard_end_effector(
   trossen_arm::Model model,
@@ -54,9 +55,10 @@ std::optional<trossen_arm::EndEffector> get_standard_end_effector(
       if (variant == END_EFFECTOR_FOLLOWER) {return StandardEndEffector::wxai_v0_follower;}
       break;
     case Model::pro:
-      if (variant == END_EFFECTOR_BASE) {return StandardEndEffector::pro_base;}
-      if (variant == END_EFFECTOR_LEADER) {return StandardEndEffector::pro_leader;}
-      if (variant == END_EFFECTOR_FOLLOWER) {return StandardEndEffector::pro_follower;}
+      if (variant == END_EFFECTOR_FOLLOWER) {
+        return StandardEndEffector::pro_follower_delta_zed_x_nano;}
+      if (variant == END_EFFECTOR_FOLLOWER_COMPLIANT) {
+        return StandardEndEffector::pro_follower_compliant_zed_x_nano;}
       break;
     default:
       break;
@@ -109,7 +111,8 @@ TrossenArmHardwareInterface::on_init(const hardware_interface::HardwareInfo & in
     RCLCPP_FATAL(
       get_logger(),
       "Unsupported 'end_effector' '%s' for 'robot_model' '%d'. Supported models are "
-      "0 (wxai_v0) and 4 (pro), each with variants 'base', 'leader', or 'follower'.",
+      "0 (wxai_v0) and 2 (pro). Variants include 'base', 'leader', 'follower', and "
+      "'follower_compliant'.",
       end_effector_str_.c_str(),
       static_cast<int>(robot_model_));
     return CallbackReturn::FAILURE;
