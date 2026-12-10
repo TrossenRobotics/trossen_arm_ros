@@ -99,6 +99,9 @@ protected:
   void lidar_timer_callback();
   trossen_base::PointCloud mock_lidar_pointcloud() const;
 
+  // Stops the lidar timer and publisher. Call before releasing base_driver_, which the timer reads
+  void stop_lidar();
+
   // Lidar pointcloud publisher
   rclcpp::TimerBase::SharedPtr lidar_timer_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr lidar_publisher_;

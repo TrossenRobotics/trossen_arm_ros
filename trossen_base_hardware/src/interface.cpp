@@ -44,6 +44,8 @@ using namespace std::chrono_literals;
 
 TrossenBaseHardwareInterface::~TrossenBaseHardwareInterface()
 {
+  stop_lidar();
+
   // The logger backend is static and outlives this plugin, so restore the default before the
   // plugin library is unloaded
   trossen_base::TrossenBase::set_logger_backend(trossen_base::Logger::default_backend);
@@ -358,6 +360,8 @@ CallbackReturn TrossenBaseHardwareInterface::on_deactivate(const rclcpp_lifecycl
 
 CallbackReturn TrossenBaseHardwareInterface::on_cleanup(const rclcpp_lifecycle::State&)
 {
+  stop_lidar();
+
   if (base_driver_) {
     base_driver_->cleanup();
     base_driver_.reset();
@@ -368,10 +372,22 @@ CallbackReturn TrossenBaseHardwareInterface::on_cleanup(const rclcpp_lifecycle::
 
 CallbackReturn TrossenBaseHardwareInterface::on_error(const rclcpp_lifecycle::State&)
 {
+  // Stop the lidar timer before the driver it reads from is released
+  stop_lidar();
+
   // Release driver
   base_driver_.reset();
 
   return CallbackReturn::SUCCESS;
+}
+
+void TrossenBaseHardwareInterface::stop_lidar()
+{
+  if (lidar_timer_) {
+    lidar_timer_->cancel();
+    lidar_timer_.reset();
+  }
+  lidar_publisher_.reset();
 }
 
 return_type TrossenBaseHardwareInterface::perform_command_mode_switch(
