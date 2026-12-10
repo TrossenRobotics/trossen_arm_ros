@@ -485,6 +485,9 @@ CallbackReturn TrossenBaseHardwareInterface::on_cleanup(const rclcpp_lifecycle::
 
 CallbackReturn TrossenBaseHardwareInterface::on_error(const rclcpp_lifecycle::State&)
 {
+  // Stop the lidar timer before the driver it reads from is released
+  stop_lidar_node();
+
   // Release driver
   base_driver_.reset();
 
