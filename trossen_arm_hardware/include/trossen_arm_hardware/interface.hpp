@@ -51,6 +51,7 @@ constexpr char DRIVER_IP_ADDRESS_DEFAULT[] = "192.168.1.2";
 
 constexpr char END_EFFECTOR_BASE[] = "base";
 constexpr char END_EFFECTOR_FOLLOWER[] = "follower";
+constexpr char END_EFFECTOR_FOLLOWER_COMPLIANT[] = "follower_compliant";
 constexpr char END_EFFECTOR_LEADER[] = "leader";
 
 constexpr char HW_IF_EXTERNAL_EFFORT[] = "external_effort";
